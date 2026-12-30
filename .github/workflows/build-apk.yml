@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,6 +17,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -26,17 +28,24 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          if [ -f "www.index.html" ] && [ ! -f "www/index.html" ]; then
+            mv www.index.html www/index.html
+          fi
+
       - name: Install Capacitor & add Android
         run: |
-          npm install
-          npx cap add android
+          npm install --no-audit --no-fund
+          npx cap add android --no-telemetry || true
           npx cap sync android
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
